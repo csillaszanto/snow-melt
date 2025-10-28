@@ -9,7 +9,7 @@ let currentSnowDepth = 0;
 
 let startYear = 1867; // dataset goes far back
 const SNOW_THRESHOLD = 10; // cm threshold for a "snowy day"
-const MEDIAN_WINDOW = 10;   // years included for median calculation
+const MEDIAN_WINDOW = 15;   // years included for median calculation
 
 let snowflakes = [];
 let noiseOffset = 0; // for moving snow surface
@@ -41,9 +41,11 @@ function setup() {
         if (isNaN(year) || year < startYear) continue;
 
         let snow = float(snowStr);
-        if (!isNaN(snow) && snow >= SNOW_THRESHOLD) {
+        if (!isNaN(snow)) {
             if (!yearlyCounts[year]) yearlyCounts[year] = 0;
-            yearlyCounts[year]++;
+            if (snow >= SNOW_THRESHOLD) {
+                yearlyCounts[year]++;
+            }
         }
     }
 
@@ -116,29 +118,39 @@ function draw() {
     fill(255); // solid white for the main message
     text('The snowman is shrinking', width / 2, 113);
 
-// --- ✅ Softer subtitle ---
-    textFont(fontNormal);
-    textSize(16);
-    fill(255, 255, 255, 180); // semi-transparent white
-    text(
-        'Median of last ' + MEDIAN_WINDOW + ' years — days with ≥ ' + SNOW_THRESHOLD + ' cm (enough to build a snowman)',
-        width / 2,
-        150
-    );
+// --- Year and snowman days display ---
+    textAlign(CENTER);
 
-// --- Year + data ---
+// Year: larger, bolder, semi-transparent white
     textFont(fontBold);
-    fill(255);
-    textSize(22);
-    text(years[index] + ': ' + snowyDays[index] + ' days', width / 2, 200);
+    textSize(26);
+    fill(255, 255, 255, 230);
+    text(years[index], width / 2, 200);
 
-// --- Footer ---
-    fill(46, 69, 109);
+// Snowman days: smaller, lighter text below
+    textFont(fontNormal);
+    textSize(18);
+    fill(255, 255, 255, 180);
+    text(floor(snowyDays[index]) + ' snowman days', width / 2, 232);
+
+
+// --- Footer section ---
+    fill(46, 69, 109, 200); // slightly transparent dark blue for better layering
     textAlign(LEFT);
     textSize(16);
     textFont(fontNormal);
-    text('Davos, based on daily snow height measurements', 25, 720);
-    text('Data Source: MeteoSwiss', 25, 740);
+
+// --- Wrapped footer text (respects right margin) ---
+    textWrap(WORD);
+    let footerText = 'Davos, median of last ' + MEDIAN_WINDOW +
+        ' years — days with ≥ ' + SNOW_THRESHOLD +
+        ' cm (enough to build a snowman)';
+    text(footerText, 25, 720, width - 50);  // 50px right margin
+
+// --- Data source (full opacity to distinguish it) ---
+    fill(46, 69, 109);
+    textWrap(CHAR);
+    text('Data Source: MeteoSwiss', 25, 770);
 
 }
 
@@ -175,10 +187,7 @@ function drawSkyWithSunshine() {
 }
 
 class Snowflake {
-    constructor() {
-        this.reset();
-    }
-
+    constructor() { this.reset(); }
     reset() {
         this.x = random(-100, width + 100);
         this.y = random(-100, 0);
@@ -188,13 +197,11 @@ class Snowflake {
         this.speedY = this.z * random(1.0, 3.0);
         this.opacity = map(this.z, 0.5, 1.5, 100, 255);
     }
-
     update() {
         this.x += this.speedX + sin(frameCount * 0.01 + this.x * 0.01) * 0.5;
         this.y += this.speedY + cos(frameCount * 0.015 + this.y * 0.01) * 0.5;
         if (this.x > width + 50 || this.y > height + 50) this.reset();
     }
-
     display() {
         noStroke();
         fill(255, this.opacity);
