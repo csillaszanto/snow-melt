@@ -7,16 +7,15 @@ let years = [];
 let currentScaleFactor = 1;
 let currentSnowDepth = 0;
 
-let startYear = 1931;
-const SNOW_THRESHOLD = 10; // cm threshold
+let startYear = 1867; // dataset goes far back
+const SNOW_THRESHOLD = 10; // cm threshold for a "snowy day"
+const MEDIAN_WINDOW = 10;   // years included for median calculation
 
 let snowflakes = [];
 let noiseOffset = 0; // for moving snow surface
 
 function preload() {
-    // Use daily historical dataset
     table = loadTable('data/ogd-nime_dav_d_historical.csv', 'csv', 'header');
-
     fontNormal = loadFont('/assets/QuattrocentoSans-Regular.ttf');
     fontBold = loadFont('/assets/QuattrocentoSans-Bold.ttf');
 }
@@ -34,8 +33,8 @@ function setup() {
     for (let r = 0; r < table.getRowCount(); r++) {
         let timestamp = table.getString(r, 'reference_timestamp');
         let snowStr = table.getString(r, 'hto000d0');
-
         if (!timestamp) continue;
+
         let yearPart = timestamp.split('.')[2];
         if (!yearPart) continue;
         let year = int(yearPart.split(' ')[0]);
@@ -48,13 +47,20 @@ function setup() {
         }
     }
 
-    // Sort and extract years
+    // --- Compute rolling medians ---
     let allYears = Object.keys(yearlyCounts).map(y => int(y)).sort((a, b) => a - b);
 
     for (let year of allYears) {
-        if (year >= startYear && year % 5 === 0) { // keep same visual rhythm
+        if (year >= startYear && year % 5 === 0) {
+            let windowYears = [];
+            for (let y = year - MEDIAN_WINDOW + 1; y <= year; y++) {
+                if (yearlyCounts[y] !== undefined) {
+                    windowYears.push(yearlyCounts[y]);
+                }
+            }
+            let medianVal = calcMedian(windowYears);
             years.push(year);
-            snowyDays.push(yearlyCounts[year]);
+            snowyDays.push(medianVal);
         }
     }
 
@@ -64,65 +70,79 @@ function setup() {
     }
 }
 
+// --- Helper: median ---
+function calcMedian(arr) {
+    if (!arr || arr.length === 0) return 0;
+    let sorted = [...arr].sort((a, b) => a - b);
+    let mid = floor(sorted.length / 2);
+    return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+}
+
 function draw() {
     drawSkyWithSunshine();
 
-    // Draw snowstorm
     for (let flake of snowflakes) {
         flake.update();
         flake.display();
     }
 
-    // Change year every second
     if (millis() - lastChange > duration) {
         lastChange = millis();
         index = (index + 1) % snowyDays.length;
     }
 
-    // Target scale + snow depth based on snowy days
     let targetDays = snowyDays[index];
     let targetScale = map(targetDays, min(snowyDays), max(snowyDays), 0.4, 1.3);
     let targetSnowDepth = map(targetDays, min(snowyDays), max(snowyDays), 0, 80);
-
-    // Smooth interpolation
     currentScaleFactor = lerp(currentScaleFactor, targetScale, 0.05);
     currentSnowDepth = lerp(currentSnowDepth, targetSnowDepth, 0.03);
 
-    // Draw uneven snow ground
     noiseOffset += 0.005;
     drawUnevenSnow(currentSnowDepth, noiseOffset);
 
-    // Draw snowman (rises with snow)
     push();
     translate(265, 710 - currentSnowDepth * 0.5);
     scale(1, currentScaleFactor);
     drawSnowman();
     pop();
 
-    // Text overlays
-    fill(225, 225, 225);
+// --- Text overlays ---
     noStroke();
     textAlign(CENTER);
+
+// --- Title ---
+    textFont(fontBold);
     textSize(32);
-    textStyle(BOLD);
+    fill(255); // solid white for the main message
     text('The snowman is shrinking', width / 2, 113);
 
+// --- ✅ Softer subtitle ---
+    textFont(fontNormal);
+    textSize(16);
+    fill(255, 255, 255, 180); // semi-transparent white
+    text(
+        'Median of last ' + MEDIAN_WINDOW + ' years — days with ≥ ' + SNOW_THRESHOLD + ' cm (enough to build a snowman)',
+        width / 2,
+        150
+    );
+
+// --- Year + data ---
+    textFont(fontBold);
+    fill(255);
     textSize(22);
-    text(years[index] + ': ', (width / 2) - 60, 200);
+    text(years[index] + ': ' + snowyDays[index] + ' days', width / 2, 200);
 
-    // Show number of snowy days instead of cm
-    text(snowyDays[index] + ' days with ≥ ' + SNOW_THRESHOLD + ' cm', (width / 2) + 60, 200);
-
+// --- Footer ---
     fill(46, 69, 109);
     textAlign(LEFT);
     textSize(16);
-    textStyle(NORMAL);
-
+    textFont(fontNormal);
     text('Davos, based on daily snow height measurements', 25, 720);
     text('Data Source: MeteoSwiss', 25, 740);
+
 }
 
-// --- Draw snow ground with noise-based surface ---
+// --- Draw uneven snow ground ---
 function drawUnevenSnow(depth, offset) {
     noStroke();
     fill(173, 216, 230, 180);
@@ -138,7 +158,6 @@ function drawUnevenSnow(depth, offset) {
     endShape(CLOSE);
 }
 
-// --- The rest of the code remains unchanged ---
 function drawSkyWithSunshine() {
     background(37, 116, 169);
     noFill();
@@ -156,7 +175,10 @@ function drawSkyWithSunshine() {
 }
 
 class Snowflake {
-    constructor() { this.reset(); }
+    constructor() {
+        this.reset();
+    }
+
     reset() {
         this.x = random(-100, width + 100);
         this.y = random(-100, 0);
@@ -166,11 +188,13 @@ class Snowflake {
         this.speedY = this.z * random(1.0, 3.0);
         this.opacity = map(this.z, 0.5, 1.5, 100, 255);
     }
+
     update() {
         this.x += this.speedX + sin(frameCount * 0.01 + this.x * 0.01) * 0.5;
         this.y += this.speedY + cos(frameCount * 0.015 + this.y * 0.01) * 0.5;
         if (this.x > width + 50 || this.y > height + 50) this.reset();
     }
+
     display() {
         noStroke();
         fill(255, this.opacity);
