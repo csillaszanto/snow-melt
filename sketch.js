@@ -15,24 +15,24 @@ let noiseOffset = 0; // for moving snow surface
 function preload() {
     table = loadTable('data/ogd-nime_dav_y.csv', 'csv', 'header');
 
-    /*fontNormal = loadFont('/assets/QuattrocentoSans-Regular.ttf');
-    fontBold = loadFont('/assets/QuattrocentoSans-Bold.ttf'); */
+    fontNormal = loadFont('/assets/QuattrocentoSans-Regular.ttf');
+    fontBold = loadFont('/assets/QuattrocentoSans-Bold.ttf');
 }
 
 function setup() {
     createCanvas(540, 960);
     textAlign(RIGHT, TOP);
-    textFont('Verdana');
-    textSize(16);
+    textFont(fontBold);
+    textSize(20);
     fill(0);
 
-    // Extract year + snow height
+    // Extract year + snow height (only every 5th year)
     for (let r = 0; r < table.getRowCount(); r++) {
         let timestamp = table.getString(r, 'reference_timestamp');
         let year = int(timestamp.split('.')[2].split(' ')[0]);
         let snow = float(table.getString(r, 'hns000y0'));
 
-        if (year >= startYear) {
+        if (year >= startYear && year % 5 === 0) {  // ✅ only include every 5th year
             years.push(year);
             if (!isNaN(snow)) {
                 snowHeights.push(snow);
@@ -91,31 +91,31 @@ function draw() {
     noStroke();
 
     textAlign(CENTER);
-    textSize(20);
+    textSize(32);
     textStyle(BOLD);
     text('The snowman is shrinking', width / 2, 113);
 
-    textAlign(RIGHT);
-    textSize(18);
+    // textAlign(RIGHT);
+    textSize(22);
 
     // Display year
-    text(years[index] + ': ', width - 85, 200);
+    text(years[index] + ': ', (width / 2) - 30, 200);
 
     // Display snow height in cm
     if (snowHeights[index] !== -1) {
-        text(snowHeights[index] + ' cm', width - 5, 200);
+        text(snowHeights[index] + ' cm', (width / 2) + 30, 200);
     } else {
-        text('N/A', width - 5, 200);
+        text('N/A', width - 25, 200);
     }
 
     // Explanation
     fill(46, 69, 109);
     textAlign(LEFT);
-    textSize(10);
+    textSize(16);
     textStyle(NORMAL);
-    text('Davos, fresh snow annual total of daily measurements', 5, 760);
+    text('Davos, fresh snow annual total of daily measurements', 25, 720);
     // Data source
-    text('Data Source: MeteoSwiss', 5, 780);
+    text('Data Source: MeteoSwiss', 25, 740);
 }
 
 // --- Draw snow ground with noise-based surface ---
