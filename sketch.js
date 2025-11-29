@@ -16,6 +16,10 @@ let noiseOffset = 0; // for moving snow surface
 
 let dataSelector;
 let currentDataSource = 'data/ogd-nime_dav_d_historical.csv';
+let isPlaying = true; // Animation state
+
+// Control buttons
+let playBtn, pauseBtn, backBtn, forwardBtn;
 
 // Data source configuration
 const dataSources = {
@@ -59,12 +63,32 @@ function setup() {
 function createDataSelector() {
     let instructionArea = select('.instruction-area');
     
-    // Create label
+    // Create container elements for grid layout
+    let leftControls = createDiv();
+    leftControls.class('control-column left-controls');
+    
+    let centerControls = createDiv();
+    centerControls.class('control-column center-controls');
+    
+    let rightControls = createDiv();
+    rightControls.class('control-column right-controls');
+    
+    // Left column - Pause and Back buttons
+    pauseBtn = createButton('⏸ Pause');
+    pauseBtn.class('control-btn pause-btn');
+    pauseBtn.mousePressed(onPausePressed);
+    leftControls.child(pauseBtn);
+    
+    backBtn = createButton('◀ -5 years');
+    backBtn.class('control-btn back-btn');
+    backBtn.mousePressed(onBackPressed);
+    leftControls.child(backBtn);
+    
+    // Center column - Label and Dropdown
     let label = createP('Select location:');
     label.class('selector-label');
-    instructionArea.child(label);
+    centerControls.child(label);
     
-    // Create dropdown
     dataSelector = createSelect();
     dataSelector.class('data-selector');
     
@@ -75,12 +99,26 @@ function createDataSelector() {
     
     // Set current selection
     dataSelector.selected(currentDataSource);
-    
-    // Add to instruction area
-    instructionArea.child(dataSelector);
+    centerControls.child(dataSelector);
     
     // Handle selection change
     dataSelector.changed(onDataSourceChange);
+    
+    // Right column - Play and Forward buttons
+    playBtn = createButton('▶ Play');
+    playBtn.class('control-btn play-btn');
+    playBtn.mousePressed(onPlayPressed);
+    rightControls.child(playBtn);
+    
+    forwardBtn = createButton('+5 years ▶');
+    forwardBtn.class('control-btn forward-btn');
+    forwardBtn.mousePressed(onForwardPressed);
+    rightControls.child(forwardBtn);
+    
+    // Add all columns to instruction area
+    instructionArea.child(leftControls);
+    instructionArea.child(centerControls);
+    instructionArea.child(rightControls);
 }
 
 function onDataSourceChange() {
@@ -96,12 +134,39 @@ function onDataSourceChange() {
         currentSnowDepth = 0;
         snowyDays = [];
         years = [];
+        isPlaying = true; // Resume playing with new data
         
         // Load new data
         loadTable(currentDataSource, 'csv', 'header', (newTable) => {
             table = newTable;
             processData();
         });
+    }
+}
+
+// Button event handlers
+function onPlayPressed() {
+    isPlaying = true;
+    lastChange = millis(); // Reset timer to prevent immediate jump
+}
+
+function onPausePressed() {
+    isPlaying = false;
+}
+
+function onBackPressed() {
+    isPlaying = false;
+    if (index > 0) {
+        index--;
+        lastChange = millis();
+    }
+}
+
+function onForwardPressed() {
+    isPlaying = false;
+    if (snowyDays.length > 0 && index < snowyDays.length - 1) {
+        index++;
+        lastChange = millis();
     }
 }
 
@@ -167,7 +232,8 @@ function draw() {
     }
 
     if (snowyDays.length > 0) {
-        if (millis() - lastChange > duration) {
+        // Only auto-advance if playing
+        if (isPlaying && millis() - lastChange > duration) {
             lastChange = millis();
             index = (index + 1) % snowyDays.length;
         }

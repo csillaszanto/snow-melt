@@ -74,7 +74,10 @@ canvas {
     margin: 20px auto;
     padding: 15px 20px;
 
-    text-align: center;
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    gap: 15px;
+    align-items: start;
 
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.2);
@@ -84,7 +87,7 @@ canvas {
     color: #f4f4f4;
     font-size: 1.1rem;
     font-weight: 700;
-    margin: 0 0 10px 0;
+    margin: 10px 0 10px 0;
 }
 
 .data-selector {
@@ -115,4 +118,58 @@ canvas {
     outline: none;
     border-color: #002850;
     box-shadow: 0 0 0 3px rgba(37, 116, 169, 0.2);
+}
+
+.control-column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.left-controls,
+.right-controls {
+    align-items: stretch;
+}
+
+.center-controls {
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.center-controls .selector-label {
+    margin-bottom: 5px;
+}
+
+/* Control buttons styling */
+.control-btn {
+    padding: 8px 12px;
+    font-size: 0.9rem;
+
+    background-color: rgba(255, 255, 255, 0.95);
+    color: #2574A9;
+
+    border: 2px solid #2574A9;
+    border-radius: 5px;
+
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    white-space: nowrap;
+}
+
+.control-btn:hover {
+    background-color: #ffffff;
+    border-color: #002850;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    transform: translateY(-1px);
+}
+
+.control-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.control-btn:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(37, 116, 169, 0.3);
 }
