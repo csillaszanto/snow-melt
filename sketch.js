@@ -14,8 +14,21 @@ const MEDIAN_WINDOW = 15;   // years included for median calculation
 let snowflakes = [];
 let noiseOffset = 0; // for moving snow surface
 
+let dataSelector;
+let currentDataSource = 'data/ogd-nime_dav_d_historical.csv';
+
+// Data source configuration
+const dataSources = {
+    'data/ogd-nime_dav_d_historical.csv': 'Davos',
+    'data/ogd-nime_gve_d_historical.csv': 'Geneva',
+    'data/ogd-nime_cdf_d_historical.csv': 'La Chaux-de-Fonds',
+    'data/ogd-nime_klo_d_historical.csv': 'Kloten',
+    'data/ogd-nime_srn_d_historical.csv': 'Sarnen',
+    'data/ogd-nime_stg_d_historical.csv': 'St. Gallen'
+};
+
 function preload() {
-    table = loadTable('data/ogd-nime_dav_d_historical.csv', 'csv', 'header');
+    table = loadTable(currentDataSource, 'csv', 'header');
     fontNormal = loadFont('/assets/QuattrocentoSans-Regular.ttf');
     fontBold = loadFont('/assets/QuattrocentoSans-Bold.ttf');
 }
@@ -31,6 +44,72 @@ function setup() {
     textSize(20);
     fill(0);
 
+    // Create dropdown selector
+    createDataSelector();
+
+    // Process initial data
+    processData();
+
+    // Create snowflakes
+    for (let i = 0; i < 250; i++) {
+        snowflakes.push(new Snowflake());
+    }
+}
+
+function createDataSelector() {
+    let instructionArea = select('.instruction-area');
+    
+    // Create label
+    let label = createP('Select location:');
+    label.class('selector-label');
+    instructionArea.child(label);
+    
+    // Create dropdown
+    dataSelector = createSelect();
+    dataSelector.class('data-selector');
+    
+    // Add options
+    for (let [filepath, displayName] of Object.entries(dataSources)) {
+        dataSelector.option(displayName, filepath);
+    }
+    
+    // Set current selection
+    dataSelector.selected(currentDataSource);
+    
+    // Add to instruction area
+    instructionArea.child(dataSelector);
+    
+    // Handle selection change
+    dataSelector.changed(onDataSourceChange);
+}
+
+function onDataSourceChange() {
+    let selectedPath = dataSelector.value();
+    
+    if (selectedPath !== currentDataSource) {
+        currentDataSource = selectedPath;
+        
+        // Reset animation state
+        index = 0;
+        lastChange = millis();
+        currentScaleFactor = 1;
+        currentSnowDepth = 0;
+        snowyDays = [];
+        years = [];
+        
+        // Load new data
+        loadTable(currentDataSource, 'csv', 'header', (newTable) => {
+            table = newTable;
+            processData();
+        });
+    }
+}
+
+function processData() {
+    // Clear existing data
+    snowyDays = [];
+    years = [];
+    
     // --- Calculate number of snowy days per year ---
     let yearlyCounts = {};
 
@@ -69,11 +148,6 @@ function setup() {
             snowyDays.push(medianVal);
         }
     }
-
-    // Create snowflakes
-    for (let i = 0; i < 250; i++) {
-        snowflakes.push(new Snowflake());
-    }
 }
 
 // --- Helper: median ---
@@ -92,65 +166,69 @@ function draw() {
         flake.display();
     }
 
-    if (millis() - lastChange > duration) {
-        lastChange = millis();
-        index = (index + 1) % snowyDays.length;
+    if (snowyDays.length > 0) {
+        if (millis() - lastChange > duration) {
+            lastChange = millis();
+            index = (index + 1) % snowyDays.length;
+        }
+
+        let targetDays = snowyDays[index];
+        let targetScale = map(targetDays, min(snowyDays), max(snowyDays), 0.4, 1.3);
+        let targetSnowDepth = map(targetDays, min(snowyDays), max(snowyDays), 0, 80);
+        currentScaleFactor = lerp(currentScaleFactor, targetScale, 0.05);
+        currentSnowDepth = lerp(currentSnowDepth, targetSnowDepth, 0.03);
+
+        noiseOffset += 0.005;
+        drawUnevenSnow(currentSnowDepth, noiseOffset);
+
+        push();
+        translate(265, 710 - currentSnowDepth * 0.5);
+        scale(1, currentScaleFactor);
+        drawSnowman();
+        pop();
+
+        // --- Text overlays ---
+        noStroke();
+        textAlign(CENTER);
+
+        // --- Title ---
+        textFont(fontBold);
+        textSize(32);
+        fill(255); // solid white for the main message
+        text('The snowman is shrinking', width / 2, 113);
+
+        // --- Year and snowman days display ---
+        textAlign(CENTER);
+
+        // Year: larger, bolder, semi-transparent white
+        textFont(fontBold);
+        textSize(26);
+        fill(255, 255, 255, 230);
+        text(years[index], width / 2, 200);
+
+        // Snowman days: smaller, lighter text below
+        textFont(fontNormal);
+        textSize(18);
+        fill(255, 255, 255, 180);
+        text(floor(snowyDays[index]) + ' snowman days', width / 2, 232);
+
+        // --- Footer section ---
+        fill(46, 69, 109, 200); // slightly transparent dark blue for better layering
+        textAlign(LEFT);
+        textSize(16);
+        textFont(fontNormal);
+
+        // --- Wrapped footer text (respects right margin) ---
+        textWrap(WORD);
+        
+        // Get location name from current data source
+        let locationName = dataSources[currentDataSource] || 'Unknown';
+        
+        let footerText = locationName + ', median of last ' + MEDIAN_WINDOW +
+            ' years — days with ≥ ' + SNOW_THRESHOLD +
+            ' cm (enough to build a snowman)';
+        text(footerText, 25, 760, width - 50);  // 50px right margin
     }
-
-    let targetDays = snowyDays[index];
-    let targetScale = map(targetDays, min(snowyDays), max(snowyDays), 0.4, 1.3);
-    let targetSnowDepth = map(targetDays, min(snowyDays), max(snowyDays), 0, 80);
-    currentScaleFactor = lerp(currentScaleFactor, targetScale, 0.05);
-    currentSnowDepth = lerp(currentSnowDepth, targetSnowDepth, 0.03);
-
-    noiseOffset += 0.005;
-    drawUnevenSnow(currentSnowDepth, noiseOffset);
-
-    push();
-    translate(265, 710 - currentSnowDepth * 0.5);
-    scale(1, currentScaleFactor);
-    drawSnowman();
-    pop();
-
-// --- Text overlays ---
-    noStroke();
-    textAlign(CENTER);
-
-// --- Title ---
-    textFont(fontBold);
-    textSize(32);
-    fill(255); // solid white for the main message
-    text('The snowman is shrinking', width / 2, 113);
-
-// --- Year and snowman days display ---
-    textAlign(CENTER);
-
-// Year: larger, bolder, semi-transparent white
-    textFont(fontBold);
-    textSize(26);
-    fill(255, 255, 255, 230);
-    text(years[index], width / 2, 200);
-
-// Snowman days: smaller, lighter text below
-    textFont(fontNormal);
-    textSize(18);
-    fill(255, 255, 255, 180);
-    text(floor(snowyDays[index]) + ' snowman days', width / 2, 232);
-
-
-// --- Footer section ---
-    fill(46, 69, 109, 200); // slightly transparent dark blue for better layering
-    textAlign(LEFT);
-    textSize(16);
-    textFont(fontNormal);
-
-// --- Wrapped footer text (respects right margin) ---
-    textWrap(WORD);
-    let footerText = 'Davos, median of last ' + MEDIAN_WINDOW +
-        ' years — days with ≥ ' + SNOW_THRESHOLD +
-        ' cm (enough to build a snowman)';
-    text(footerText, 25, 760, width - 50);  // 50px right margin
-
 }
 
 // --- Draw uneven snow ground ---

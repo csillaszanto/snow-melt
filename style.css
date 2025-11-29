@@ -69,3 +69,50 @@ canvas {
 .note-footer a:hover {
     text-decoration: underline;
 }
+
+.instruction-area {
+    margin: 20px auto;
+    padding: 15px 20px;
+
+    text-align: center;
+
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.selector-label {
+    color: #f4f4f4;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin: 0 0 10px 0;
+}
+
+.data-selector {
+    width: 100%;
+    max-width: 300px;
+    padding: 10px 15px;
+
+    font-size: 1rem;
+
+    background-color: rgba(255, 255, 255, 0.95);
+    color: #2574A9;
+
+    border: 2px solid #2574A9;
+    border-radius: 5px;
+
+    cursor: pointer;
+
+    transition: all 0.3s ease;
+}
+
+.data-selector:hover {
+    background-color: #ffffff;
+    border-color: #002850;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.data-selector:focus {
+    outline: none;
+    border-color: #002850;
+    box-shadow: 0 0 0 3px rgba(37, 116, 169, 0.2);
+}
