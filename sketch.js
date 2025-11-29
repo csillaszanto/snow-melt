@@ -11,6 +11,11 @@ let startYear = 1867; // dataset goes far back
 const SNOW_THRESHOLD = 10; // cm threshold for a "snowy day"
 const MEDIAN_WINDOW = 15;   // years included for median calculation
 
+// Original canvas dimensions for scaling reference
+const ORIGINAL_WIDTH = 540;
+const ORIGINAL_HEIGHT = 840;
+let scaleFactor = 1; // Will be calculated based on current canvas size
+
 let snowflakes = [];
 let noiseOffset = 0; // for moving snow surface
 
@@ -38,14 +43,21 @@ function preload() {
 }
 
 function setup() {
-    let content = createCanvas(540, 840);
+    // Responsive canvas sizing
+    let canvasWidth = min(540, windowWidth - 40); // Max 540px or window width minus padding
+    let canvasHeight = canvasWidth * (840 / 540); // Maintain aspect ratio
+    
+    let content = createCanvas(canvasWidth, canvasHeight);
+    
+    // Calculate scale factor for responsive elements
+    scaleFactor = width / ORIGINAL_WIDTH;
 
     let wrapper = select('.main-content');
     wrapper.child(content);
 
     textAlign(RIGHT, TOP);
     textFont(fontBold);
-    textSize(20);
+    textSize(20 * scaleFactor);
     fill(0);
 
     // Create dropdown selector
@@ -248,8 +260,8 @@ function draw() {
         drawUnevenSnow(currentSnowDepth, noiseOffset);
 
         push();
-        translate(265, 710 - currentSnowDepth * 0.5);
-        scale(1, currentScaleFactor);
+        translate(265 * scaleFactor, (710 - currentSnowDepth * 0.5) * scaleFactor);
+        scale(scaleFactor, currentScaleFactor * scaleFactor);
         drawSnowman();
         pop();
 
@@ -259,29 +271,29 @@ function draw() {
 
         // --- Title ---
         textFont(fontBold);
-        textSize(32);
+        textSize(32 * scaleFactor);
         fill(255); // solid white for the main message
-        text('The snowman is shrinking', width / 2, 113);
+        text('The snowman is shrinking', width / 2, 113 * scaleFactor);
 
         // --- Year and snowman days display ---
         textAlign(CENTER);
 
         // Year: larger, bolder, semi-transparent white
         textFont(fontBold);
-        textSize(26);
+        textSize(26 * scaleFactor);
         fill(255, 255, 255, 230);
-        text(years[index], width / 2, 200);
+        text(years[index], width / 2, 200 * scaleFactor);
 
         // Snowman days: smaller, lighter text below
         textFont(fontNormal);
-        textSize(18);
+        textSize(18 * scaleFactor);
         fill(255, 255, 255, 180);
-        text(floor(snowyDays[index]) + ' snowman days', width / 2, 232);
+        text(floor(snowyDays[index]) + ' snowman days', width / 2, 232 * scaleFactor);
 
         // --- Footer section ---
         fill(46, 69, 109, 200); // slightly transparent dark blue for better layering
         textAlign(LEFT);
-        textSize(16);
+        textSize(16 * scaleFactor);
         textFont(fontNormal);
 
         // --- Wrapped footer text (respects right margin) ---
@@ -293,7 +305,7 @@ function draw() {
         let footerText = locationName + ', median of last ' + MEDIAN_WINDOW +
             ' years — days with ≥ ' + SNOW_THRESHOLD +
             ' cm (enough to build a snowman)';
-        text(footerText, 25, 760, width - 50);  // 50px right margin
+        text(footerText, 25 * scaleFactor, 760 * scaleFactor, width - 50 * scaleFactor);
     }
 }
 
@@ -302,10 +314,11 @@ function drawUnevenSnow(depth, offset) {
     noStroke();
     fill(173, 216, 230, 180);
     beginShape();
-    let baseY = 710 - depth;
+    let baseY = (710 - depth) * scaleFactor;
     let noiseScale = 0.02;
-    for (let x = 0; x <= width; x += 5) {
-        let yOffset = noise(offset + x * noiseScale) * 20;
+    let step = 5 * scaleFactor;
+    for (let x = 0; x <= width; x += step) {
+        let yOffset = noise(offset + x * noiseScale) * 20 * scaleFactor;
         vertex(x, baseY + yOffset);
     }
     vertex(width, height);
@@ -319,12 +332,13 @@ function drawSkyWithSunshine() {
     let sunshineColor = color(255, 223, 0, 180);
     let lightX = width * 0.85;
     let lightY = height * 0.15;
-    let maxRadius = 200;
-    for (let r = maxRadius; r > 0; r -= 5) {
+    let maxRadius = 200 * scaleFactor;
+    let step = 5 * scaleFactor;
+    for (let r = maxRadius; r > 0; r -= step) {
         let inter = map(r, 0, maxRadius, 0, 1);
         let c = lerpColor(sunshineColor, color(255, 255, 255, 0), inter);
         stroke(c);
-        strokeWeight(1);
+        strokeWeight(1 * scaleFactor);
         ellipse(lightX, lightY, r * 2, r * 2);
     }
 }
@@ -389,4 +403,14 @@ function drawWinterEllipse(x, y, w, h) {
 
 function keyPressed() {
     if (key === 's') saveGif('mySketch', 83);
+}
+
+// Handle window resize for responsive canvas
+function windowResized() {
+    let canvasWidth = min(540, windowWidth - 40);
+    let canvasHeight = canvasWidth * (840 / 540);
+    resizeCanvas(canvasWidth, canvasHeight);
+    
+    // Recalculate scale factor when window is resized
+    scaleFactor = width / ORIGINAL_WIDTH;
 }

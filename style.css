@@ -21,6 +21,8 @@ body {
 
 canvas {
     display: block;
+    max-width: 100%;
+    height: auto;
 }
 
 .story-container {
@@ -43,6 +45,10 @@ canvas {
 
 .main-content {
     position: relative;
+    width: 100%;
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 0 10px;
 }
 
 .note-footer {
@@ -81,6 +87,8 @@ canvas {
 
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.2);
+    
+    max-width: 90%;
 }
 
 .selector-label {
@@ -172,4 +180,175 @@ canvas {
 .control-btn:focus {
     outline: none;
     box-shadow: 0 0 0 3px rgba(37, 116, 169, 0.3);
+}
+
+/* ========================================
+   RESPONSIVE DESIGN - MOBILE OPTIMIZATION
+   ======================================== */
+
+/* Tablets and smaller devices */
+@media (max-width: 768px) {
+    .story-container {
+        max-width: 90%;
+        margin: 15px auto 10px;
+        padding: 8px;
+    }
+    
+    .story-container .story {
+        font-size: 1.2rem;
+        line-height: 1.5;
+    }
+    
+    .instruction-area {
+        grid-template-columns: 1fr;
+        gap: 20px;
+        padding: 15px;
+        max-width: 95%;
+    }
+    
+    .control-column {
+        width: 100%;
+    }
+    
+    .center-controls {
+        order: -1; /* Move dropdown to top */
+    }
+    
+    .left-controls,
+    .right-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    
+    .data-selector {
+        max-width: 100%;
+        font-size: 0.95rem;
+        padding: 10px 12px;
+    }
+    
+    .selector-label {
+        font-size: 1rem;
+    }
+    
+    .control-btn {
+        padding: 12px 16px;
+        font-size: 0.95rem;
+        min-height: 44px; /* Touch-friendly */
+    }
+    
+    .note-footer {
+        max-width: 90%;
+        font-size: 0.75rem;
+        margin: 30px auto 10px;
+    }
+}
+
+/* Mobile phones */
+@media (max-width: 480px) {
+    .story-container {
+        max-width: 95%;
+        margin: 10px auto 8px;
+        padding: 5px;
+    }
+    
+    .story-container .story {
+        font-size: 1.1rem;
+        line-height: 1.4;
+    }
+    
+    .instruction-area {
+        padding: 12px;
+        gap: 15px;
+    }
+    
+    .selector-label {
+        font-size: 0.9rem;
+        margin: 8px 0;
+    }
+    
+    .data-selector {
+        padding: 10px 10px;
+        font-size: 0.86rem;
+    }
+    
+    .control-btn {
+        padding: 10px 12px;
+        font-size: 0.84rem;
+        white-space: normal; /* Allow wrapping on very small screens */
+    }
+    
+    .note-footer {
+        max-width: 95%;
+        font-size: 0.7rem;
+        padding: 8px;
+        margin: 20px auto 8px;
+    }
+    
+    .note-footer .note {
+        line-height: 1.4;
+    }
+}
+
+/* Very small devices */
+@media (max-width: 360px) {
+    .story-container .story {
+        font-size: 1rem;
+    }
+    
+    .selector-label {
+        font-size: 0.82rem;
+    }
+    
+    .data-selector {
+        font-size: 0.8rem;
+        padding: 9px 8px;
+    }
+    
+    .control-btn {
+        font-size: 0.75rem;
+        padding: 9px 10px;
+    }
+    
+    .left-controls,
+    .right-controls {
+        grid-template-columns: 1fr; /* Stack buttons vertically on very small screens */
+    }
+}
+
+/* Landscape orientation on mobile */
+@media (max-height: 600px) and (orientation: landscape) {
+    .story-container {
+        margin: 8px auto 5px;
+    }
+    
+    .story-container .story {
+        font-size: 1.1rem;
+        line-height: 1.3;
+    }
+    
+    .instruction-area {
+        margin: 10px auto;
+        padding: 10px;
+    }
+    
+    .selector-label {
+        font-size: 0.9rem;
+        margin: 6px 0;
+    }
+    
+    .data-selector {
+        font-size: 0.82rem;
+        padding: 8px 10px;
+    }
+    
+    .control-btn {
+        font-size: 0.8rem;
+        padding: 8px 10px;
+        min-height: 40px;
+    }
+    
+    .note-footer {
+        margin: 15px auto 8px;
+    }
 }
