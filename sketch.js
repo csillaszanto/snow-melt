@@ -14,34 +14,6 @@ const MEDIAN_WINDOW = 15;   // years included for median calculation
 let snowflakes = [];
 let noiseOffset = 0; // for moving snow surface
 
-// --- Intro & end sequence control ---
-let isIntro = true;
-let introPage = 0;
-let introPageStartTime = 0;
-let introPageAlpha = 0;
-let introDone = false;
-
-let isEnding = false;
-let fadeOutProgress = 0;
-let endPage = 0;
-let endPageStartTime = 0;
-let endPageAlpha = 0;
-let endStartTime = 0;
-
-// --- Custom intro & end page texts ---
-const INTRO_PAGES = [
-    // "Once upon a winter in Davos...",
-    // "Where snowmen grew tall and winters stayed long."
-    "Temperatures and sea levels \nare rising, ice masses are melting,\nand permafrost is thawing.",
-    "Risks are increasing due to \nmore extreme weather:\n more hot days,\nheavier rainfall,\ndrier summers,\nwinters with less snow"
-];
-
-const END_PAGES = [
-    "2024:\nThird warmest year in Switzerland\nsince records began in 1864",
-    "Made as part of the \nFuture Fridays workshop, \nhosted by infogr8 and supported\n by the Data Visualization Society \n2025 October"
-];
-
-
 function preload() {
     table = loadTable('data/ogd-nime_dav_d_historical.csv', 'csv', 'header');
     fontNormal = loadFont('/assets/QuattrocentoSans-Regular.ttf');
@@ -109,68 +81,6 @@ function calcMedian(arr) {
 }
 
 function draw() {
-    // --- Handle intro pages before animation starts ---
-    if (isIntro) {
-        background(37, 116, 169); // sky color
-
-        if (introPageStartTime === 0) introPageStartTime = millis();
-        let t = millis() - introPageStartTime;
-
-        // --- Fade in (1s), hold (1s), fade out (1s) ---
-        if (t < 2000) {
-            introPageAlpha = map(t, 0, 2000, 0, 255);
-        } else if (t < 4000) {
-            introPageAlpha = 255;
-        } else if (t < 5000) {
-            introPageAlpha = map(t, 4000, 5000, 255, 0);
-        } else {
-            introPage++;
-            introPageStartTime = 0;
-            introPageAlpha = 0;
-        }
-
-        // --- Draw overlay background + text ---
-        if (introPage < INTRO_PAGES.length) {
-            let bgAlpha = map(introPageAlpha, 0, 255, 0, 180);
-            fill(0, 40, 80, bgAlpha);
-            noStroke();
-            rect(0, 0, width, height);
-
-            fill(255, introPageAlpha);
-            textFont(fontBold);
-            textSize(32);
-            textAlign(CENTER, CENTER);
-
-            textLeading(36); // sets spacing between lines (in pixels)
-
-            text(INTRO_PAGES[introPage], width / 2, height / 2);
-        }
-
-        // --- When all intro pages done, pause 1s before animation ---
-        if (introPage >= INTRO_PAGES.length) {
-            if (!introDone) {
-                introDone = true;
-                introEndTime = millis(); // mark when intro finished
-            }
-
-            // still within 1-second pause
-            if (millis() - introEndTime < 1000) {
-                // keep background visible (sky only)
-                fill(37, 116, 169);
-                rect(0, 0, width, height);
-                return; // stay paused
-            }
-
-            // After pause → start main animation
-            isIntro = false;
-            lastChange = millis(); // reset timer for snowman animation
-        }
-
-        // Stop here until intro done
-        return;
-    }
-
-
     drawSkyWithSunshine();
 
     for (let flake of snowflakes) {
@@ -178,17 +88,9 @@ function draw() {
         flake.display();
     }
 
-    // Change year every second
-    if (!isEnding && millis() - lastChange > duration) {
+    if (millis() - lastChange > duration) {
         lastChange = millis();
-
-        if (index < snowyDays.length - 1) {
-            index++;
-        } else {
-            // reached final year → begin end sequence
-            isEnding = true;
-            endStartTime = millis();
-        }
+        index = (index + 1) % snowyDays.length;
     }
 
     let targetDays = snowyDays[index];
@@ -249,65 +151,6 @@ function draw() {
     fill(46, 69, 109);
     textWrap(CHAR);
     text('Data Source: MeteoSwiss', 25, 770);
-
-    // --- Handle end sequence ---
-    if (isEnding) {
-        let elapsed = millis() - endStartTime;
-
-        // Pause for 1 second before fade
-        if (elapsed > 1000 && fadeOutProgress < 255) {
-            fadeOutProgress += 3; // adjust fade speed here
-        }
-
-        // Fade overlay (fade to just the sky)
-        if (fadeOutProgress > 0) {
-            fill(37, 116, 169, fadeOutProgress); // same as your sky color
-            noStroke();
-            rect(0, 0, width, height);
-        }
-
-        // When fully faded, start showing end pages
-        if (fadeOutProgress >= 255 && endPage < END_PAGES.length) {
-            if (endPageStartTime === 0) endPageStartTime = millis();
-
-            let t = millis() - endPageStartTime;
-
-            // Fade-in, hold, fade-out (3 seconds total)
-            if (t < 1000) {
-                endPageAlpha = map(t, 0, 1000, 0, 255);
-            } else if (t < 3000) {
-                endPageAlpha = 255;
-            } else if (t < 4000) {
-                endPageAlpha = map(t, 3000, 4000, 255, 0);
-            } else {
-                endPage++;
-                endPageStartTime = 0;
-                endPageAlpha = 0;
-            }
-
-            // --- Gentle background fade for message readability ---
-            if (endPage < END_PAGES.length) {
-                let bgAlpha = map(endPageAlpha, 0, 255, 0, 150); // linked to text fade
-                fill(0, 40, 80, bgAlpha); // deep navy blue, semi-transparent
-                noStroke();
-                rect(0, 0, width, height);
-
-                // --- Draw message text ---
-                fill(255, endPageAlpha);
-                textFont(fontBold);
-                textSize(32);
-                textAlign(CENTER, CENTER);
-                text(END_PAGES[endPage], width / 2, height / 2);
-            }
-        }
-
-        // When all pages done → stop loop
-        if (fadeOutProgress >= 255 && endPage >= END_PAGES.length) {
-            noLoop();
-            print('End sequence complete');
-        }
-    }
-
 
 }
 
@@ -402,5 +245,5 @@ function drawWinterEllipse(x, y, w, h) {
 }
 
 function keyPressed() {
-    if (key === 's') saveGif('mySketch', 32);
+    if (key === 's') saveGif('mySketch', 83);
 }
