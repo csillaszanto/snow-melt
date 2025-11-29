@@ -1,8 +1,71 @@
 html, body {
-  margin: 0;
-  padding: 0;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    min-height: 100vh;
+
+    display: flex;
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: flex-start;
+
+    background-color: #2574A9;
+
+    font-family: "Quattrocento Sans", Roboto, sans-serif;
+    font-weight: 400;
+    font-style: normal;
 }
 
 canvas {
-  display: block;
+    display: block;
+}
+
+.story-container {
+    max-width: 540px;
+
+    margin: 20px auto 10px;
+    padding: 10px;
+
+    text-align: center;
+}
+
+.story-container .story {
+    font-weight: 400;
+    font-size: 1.3rem;
+
+    color: #f4f4f4;
+
+    line-height: 1.6;
+}
+
+.main-content {
+    position: relative;
+}
+
+.note-footer {
+    max-width: 80%;
+
+    text-align: center;
+    color: #002850;
+
+    margin: 40px auto 10px;
+    padding: 10px;
+
+    background-color: #f4f4f4;
+    border-radius: 5px;
+    border: 1px solid #ddd;
+
+    font-size: 0.8rem;
+}
+
+.note-footer a {
+    color: #2574A9;
+    text-decoration: none;
+}
+
+.note-footer a:hover {
+    text-decoration: underline;
 }

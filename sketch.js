@@ -21,7 +21,11 @@ function preload() {
 }
 
 function setup() {
-    createCanvas(540, 960);
+    let content = createCanvas(540, 840);
+
+    let wrapper = select('.main-content');
+    wrapper.child(content);
+
     textAlign(RIGHT, TOP);
     textFont(fontBold);
     textSize(20);
@@ -145,12 +149,7 @@ function draw() {
     let footerText = 'Davos, median of last ' + MEDIAN_WINDOW +
         ' years — days with ≥ ' + SNOW_THRESHOLD +
         ' cm (enough to build a snowman)';
-    text(footerText, 25, 720, width - 50);  // 50px right margin
-
-// --- Data source (full opacity to distinguish it) ---
-    fill(46, 69, 109);
-    textWrap(CHAR);
-    text('Data Source: MeteoSwiss', 25, 770);
+    text(footerText, 25, 760, width - 50);  // 50px right margin
 
 }
 
